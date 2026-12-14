@@ -8,6 +8,7 @@
 #include <cstdio>
 #include <cstring>
 #include <unordered_map>
+#include <unordered_set>
 #include <vector>
 
 namespace ose::ui {
@@ -85,7 +86,8 @@ public:
     }
 
     ~Gles2Renderer() override {
-        for (auto& [id, tex] : textures_) glDeleteTextures(1, &tex);
+        for (auto& [id, tex] : textures_)
+            if (!foreign_.count(id)) glDeleteTextures(1, &tex);
         if (atlas_) glDeleteTextures(1, &atlas_);
         glDeleteBuffers(1, &vb_);
         glDeleteBuffers(1, &ib_);
@@ -96,6 +98,13 @@ public:
         GLuint tex = makeTexture(width, height, rgba, pixelated);
         TextureHandle h{nextId_++};
         textures_[h.id] = tex;
+        return h;
+    }
+
+    TextureHandle wrapNativeTexture(uintptr_t native) override {
+        TextureHandle h{nextId_++};
+        textures_[h.id] = GLuint(native);
+        foreign_.insert(h.id);
         return h;
     }
 
@@ -110,7 +119,7 @@ public:
     void destroyTexture(TextureHandle texture) override {
         auto it = textures_.find(texture.id);
         if (it == textures_.end()) return;
-        glDeleteTextures(1, &it->second);
+        if (!foreign_.erase(texture.id)) glDeleteTextures(1, &it->second);
         textures_.erase(it);
     }
 
@@ -247,6 +256,7 @@ private:
     bool uint32Indices_ = false;
     uint32_t nextId_ = 1;
     std::unordered_map<uint32_t, GLuint> textures_;
+    std::unordered_set<uint32_t> foreign_;  // wrapped textures of the application
     std::vector<Canvas::Vertex> scratchVertices_;
     std::vector<uint16_t> scratchIndices_;
     std::unordered_map<uint32_t, uint16_t> remap_;

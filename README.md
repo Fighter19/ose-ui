@@ -69,5 +69,11 @@ app.ui().setRoot(loader.loadText("<Panel anchors=\"full\"><Button text=\"Hello\"
 app.run();
 ```
 
+3D views: put a `ViewportControl` into the layout. `App::frame` calls its `onRender` before the
+UI is drawn. Either draw straight into the window there (with transparent panels above it), or
+render into a framebuffer of your own and show its texture with
+`Renderer::wrapNativeTexture` and `Canvas::image` from `onOverlay`, so menus and tooltips can
+lie over the view.
+
 Without SDL3, create a GLES 2 context yourself, feed `ui::InputEvent`s to `Context::dispatch`,
 call `Context::process`, `Context::draw(canvas)` and `Renderer::render(canvas, w, h)` per frame.

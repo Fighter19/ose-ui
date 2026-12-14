@@ -1,5 +1,6 @@
 #include "ui/xml.h"
 
+#include <cstdlib>
 #include <cctype>
 
 #include "ui/core.h"

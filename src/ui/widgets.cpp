@@ -1,6 +1,7 @@
 #include "ui/widgets.h"
 
 #include <cmath>
+#include <cstdlib>
 #include <cstdio>
 
 #include "core/util.h"

@@ -12,6 +12,7 @@
 #include <cctype>
 
 #include "render/gles2/gles2_renderer.h"
+#include "ui/lists.h"
 
 namespace ose::ui::sdl3 {
 
@@ -92,6 +93,7 @@ struct App::Impl {
     Uint64 lastTicks = 0;
     bool running = true;
     std::function<void(float)> loopUpdate;
+    std::vector<ViewportControl*> viewports;
 
     Vec2 toPixels(float x, float y) const { return {x * pixelScale, y * pixelScale}; }
 
@@ -183,7 +185,14 @@ struct App::Impl {
         SDL_GetWindowSizeInPixels(window, &pw, &ph);
         glViewport(0, 0, pw, ph);
         glClearColor(clear[0], clear[1], clear[2], 1);
-        glClear(GL_COLOR_BUFFER_BIT);
+        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+        // Viewports draw their scenes first; the UI goes on top (the renderer sets the GL
+        // state it needs, so scenes may leave theirs as it is).
+        viewports.clear();
+        collectViewports(context->root(), viewports);
+        for (ViewportControl* v : viewports)
+            if (v->onRender && v->visibleInTree() && !v->rect().empty()) v->onRender(v->rect());
+        glBindFramebuffer(GL_FRAMEBUFFER, 0);
         context->draw(*canvas);
         renderer->render(*canvas, pw, ph);
         SDL_GL_SwapWindow(window);
@@ -215,6 +224,7 @@ bool App::init(const AppDesc& desc, std::string* error) {
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 2);
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 0);
     SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1);
+    SDL_GL_SetAttribute(SDL_GL_DEPTH_SIZE, desc.depthBits);
     impl_->window = SDL_CreateWindow(desc.title.c_str(), desc.width, desc.height,
                                      SDL_WINDOW_OPENGL | SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY);
     if (!impl_->window) return fail("SDL_CreateWindow");

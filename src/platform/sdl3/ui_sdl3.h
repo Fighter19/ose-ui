@@ -16,6 +16,7 @@ struct AppDesc {
     int width = 1280, height = 800;
     std::shared_ptr<Theme> theme;  // default: the dark theme
     float clearColor[3] = {0.1f, 0.1f, 0.12f};
+    int depthBits = 16;  // depth buffer for scenes drawn by ViewportControls (0 = none)
 };
 
 class App {
@@ -32,7 +33,8 @@ public:
     Context& ui();
     Renderer& renderer();
 
-    // One frame: events, update(dt), layout, draw, swap. Returns false once the window was
+    // One frame: events, update(dt), layout, the scenes of ViewportControls (onRender, in
+    // window pixels with the origin at the top left), the UI, swap. Returns false once the window was
     // closed or quit() was called.
     bool frame(const std::function<void(float dt)>& update = {});
     void quit();
